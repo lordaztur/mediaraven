@@ -278,6 +278,33 @@ async def _try_authenticated(url: str, tweet_id: str) -> tuple[list[tuple[str, s
     return [], tweet_obj
 
 
+async def _try_fxtwitter(tweet_id: str) -> tuple[list[tuple[str, str]], Optional[dict]]:
+    """Fallback: o X tirou o __INITIAL_STATE__ da página de guest (dez/2026)."""
+    loop = asyncio.get_running_loop()
+    try:
+        r = await loop.run_in_executor(
+            state.IO_POOL,
+            lambda: curl_requests.get(f"https://api.fxtwitter.com/status/{tweet_id}", impersonate="chrome", timeout=20),
+        )
+        if r.status_code != 200:
+            return [], None
+        tw = (r.json() or {}).get("tweet") or {}
+    except Exception as e:
+        logger.warning("fxtwitter falhou: %s", e)
+        return [], None
+    items: list[tuple[str, str]] = []
+    for m in (tw.get("media") or {}).get("all") or []:
+        u = m.get("url")
+        if not u:
+            continue
+        items.append(("image" if m.get("type") == "photo" else "video", u))
+    tweet_obj = {
+        "full_text": tw.get("text") or "",
+        "user": {"screen_name": (tw.get("author") or {}).get("screen_name") or ""},
+    }
+    return items, tweet_obj
+
+
 async def download_x(url: str, unique_folder: str) -> tuple[list[str], str, str, str]:
     logger.info(lmsg("x.iniciando_extra_o_para", arg0=safe_url(url)))
 
@@ -296,6 +323,11 @@ async def download_x(url: str, unique_folder: str) -> tuple[list[str], str, str,
         media_items = auth_items
         if auth_tweet:
             tweet_obj = auth_tweet
+    if not media_items:
+        fx_items, fx_tweet = await _try_fxtwitter(tweet_id)
+        media_items = fx_items
+        if fx_tweet and not tweet_obj:
+            tweet_obj = fx_tweet
 
     if not media_items:
         if tweet_obj:
