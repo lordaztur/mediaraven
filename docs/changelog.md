@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.5.2 — YouTube volta a baixar
+
+- 🎬 **yt-dlp 2026.12.12 e yt-dlp-ejs 0.9.0:** as versões anteriores não resolviam mais o desafio do YouTube (`403 Forbidden` / `Requested format is not available`). Atualize as dependências com `pip install -r requirements.txt`.
+
 ## v1.5.1 — rate limit estrito por link
 
 - ⏱️ **Rate limit vale por link, não por mensagem:** com o rate limit ligado, só o 1º link de uma mensagem é baixado; os demais são ignorados (log `Rate limit: só o 1º link...`). Desligado (`RATE_LIMIT_ENABLED: no`), nada muda.

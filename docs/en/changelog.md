@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.5.2 — YouTube downloads work again
+
+- 🎬 **yt-dlp 2026.12.12 and yt-dlp-ejs 0.9.0:** the previous versions could no longer solve the YouTube challenge (`403 Forbidden` / `Requested format is not available`). Update dependencies with `pip install -r requirements.txt`.
+
 ## v1.5.1 — strict per-link rate limit
 
 - ⏱️ **Rate limit is per link, not per message:** with the rate limit on, only the 1st link of a message is downloaded; the others are ignored (log `Rate limit: só o 1º link...`). With it off (`RATE_LIMIT_ENABLED: no`), nothing changes.
