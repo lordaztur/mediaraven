@@ -4,6 +4,7 @@
 import asyncio
 import logging
 import os
+import re
 import time
 from typing import Optional
 
@@ -44,6 +45,12 @@ logger = logging.getLogger(__name__)
 
 _IG_AUTH_RETRY_REASONS = {"sign_in_required", "age_restricted", "unavailable"}
 
+
+
+def _dash_from_hls(hls_url: str) -> str:
+    """https://v.redd.it/<id>/HLSPlaylist.m3u8?... -> https://v.redd.it/<id>/DASHPlaylist.mpd ('' se não for isso)."""
+    m = re.match(r'(https://v\.redd\.it/[^/?]+)/HLSPlaylist\.m3u8', hls_url or '')
+    return f"{m.group(1)}/DASHPlaylist.mpd" if m else ''
 
 async def _run_platform_fallbacks(
     url: str,
@@ -257,6 +264,17 @@ async def download_media(
             base_opts, hls_url or url, unique_folder, has_firefox_cookie, target_lang,
             platform=platform,
         )
+
+        # Alguns v.redd.it dão 403 no HLS (mesmo assinado) e abrem no DASH.
+        if hls_url and not downloaded_files and not unrecoverable_reason:
+            dash_url = _dash_from_hls(hls_url)
+            if dash_url:
+                logger.info("🔁 HLS do Reddit falhou; tentando o DASH: %s", safe_url(dash_url))
+                _wipe_folder(unique_folder)
+                downloaded_files, info_dict, unrecoverable_reason = await _run_ytdlp_with_cookie_fallback(
+                    base_opts, dash_url, unique_folder, has_firefox_cookie, target_lang,
+                    platform=platform,
+                )
 
         if hls_url:
             caption_short, caption_full = _build_caption({'title': reddit_post_data.get('title') or ''}, url)

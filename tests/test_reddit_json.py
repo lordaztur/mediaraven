@@ -353,3 +353,10 @@ async def test_post_de_texto_vem_so_com_legenda(tmp_path):
     files, status, short, full = await reddit_json.download_reddit_json(
         'https://www.reddit.com/r/x/comments/z/t/', str(tmp_path), post_data=d)
     assert files == [] and "Um &quot;a&quot;" in full and status == reddit_json.msg("downloader_status.reddit_text_only")
+
+
+def test_dash_from_hls():
+    from downloaders.dispatcher import _dash_from_hls
+    assert _dash_from_hls('https://v.redd.it/abc/HLSPlaylist.m3u8?f=sd&a=1') == 'https://v.redd.it/abc/DASHPlaylist.mpd'
+    assert _dash_from_hls('https://example.com/x.m3u8') == ''
+    assert _dash_from_hls('') == ''
